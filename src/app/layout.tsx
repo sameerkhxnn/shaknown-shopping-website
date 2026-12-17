@@ -1,12 +1,7 @@
 import type { Metadata } from 'next';
 import { Inter, Playfair_Display } from 'next/font/google';
 import './globals.css';
-import Navigation from '@/components/Navigation';
-import Footer from '@/components/Footer';
-import SmoothScroll from '@/components/SmoothScroll';
-import PageTransition from '@/components/PageTransition';
 import CursorFollower from '@/components/CursorFollower';
-import ScrollProgress from '@/components/ScrollProgress';
 
 const inter = Inter({
   subsets: ['latin'],
@@ -34,16 +29,9 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className={`${inter.variable} ${playfair.variable}`}>
-      <body className="antialiased">
-        <ScrollProgress />
+      <body className="antialiased bg-black text-white overflow-hidden">
         <CursorFollower />
-        <SmoothScroll>
-          <Navigation />
-          <PageTransition>
-            <main className="min-h-screen">{children}</main>
-          </PageTransition>
-          <Footer />
-        </SmoothScroll>
+        {children}
       </body>
     </html>
   );

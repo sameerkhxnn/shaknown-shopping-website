@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { Inter, Playfair_Display } from 'next/font/google';
 import './globals.css';
+import CursorFollower from '@/components/CursorFollower';
 
 const inter = Inter({
   subsets: ['latin'],
@@ -21,12 +22,6 @@ export const metadata: Metadata = {
   keywords: ['luxury fashion', 'premium clothing', 'designer wear', 'high-end fashion'],
 };
 
-export const viewport = {
-  width: 'device-width',
-  initialScale: 1,
-  maximumScale: 1,
-};
-
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -34,7 +29,8 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className={`${inter.variable} ${playfair.variable}`}>
-      <body className="antialiased bg-black text-white overflow-x-hidden">
+      <body className="antialiased bg-black text-white overflow-hidden">
+        <CursorFollower />
         {children}
       </body>
     </html>

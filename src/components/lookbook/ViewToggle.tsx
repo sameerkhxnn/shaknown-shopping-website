@@ -25,7 +25,7 @@ export default function ViewToggle({ currentView, onViewChange }: ViewToggleProp
             <motion.button
               key={value}
               onClick={() => onViewChange(value)}
-              className={`relative w-12 h-12 rounded-xl flex items-center justify-center transition-all duration-200 ${
+              className={`group relative w-12 h-12 rounded-xl flex items-center justify-center transition-all duration-200 ${
                 isActive
                   ? 'text-black'
                   : 'text-white/60 hover:text-white/90 hover:bg-white/10'

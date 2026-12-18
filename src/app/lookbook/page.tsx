@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { ArrowLeft, ShoppingBag, Info } from 'lucide-react';
 import Link from 'next/link';
 import { lookbookProducts } from '@/lib/lookbook-data';
@@ -11,7 +11,6 @@ import ViewToggle from '@/components/lookbook/ViewToggle';
 import SizeSelector from '@/components/lookbook/SizeSelector';
 import ColorSelector from '@/components/lookbook/ColorSelector';
 import AddToBagButton, { CartBadge } from '@/components/lookbook/AddToBagButton';
-import { useCartStore } from '@/store/cart-store';
 
 export default function LookbookPage() {
   const [activeIndex, setActiveIndex] = useState(0);
@@ -28,13 +27,6 @@ export default function LookbookPage() {
     setSelectedSize('');
     setSelectedColor('');
     setIsInspectorOpen(false);
-  };
-
-  const handleAddToBag = () => {
-    if (!selectedSize || !selectedColor) return;
-
-    // The AddToBagButton component handles the actual cart addition
-    // This is just for any additional logic if needed
   };
 
   const handleAddSuccess = () => {
@@ -56,7 +48,7 @@ export default function LookbookPage() {
             className="flex items-center gap-2 text-white/80 hover:text-white transition-colors group"
           >
             <ArrowLeft className="w-5 h-5 group-hover:-translate-x-1 transition-transform" />
-            <span className="text-sm font-medium">Back to Shop</span>
+            <span className="text-sm font-medium">Back to Home</span>
           </Link>
 
           <div className="flex items-center gap-4">
@@ -133,9 +125,6 @@ export default function LookbookPage() {
         onClose={() => setIsInspectorOpen(false)}
         selectedSize={selectedSize}
         selectedColor={selectedColor}
-        onSizeChange={setSelectedSize}
-        onColorChange={setSelectedColor}
-        onAddToBag={handleAddToBag}
       >
         {/* Size & Color Selectors */}
         <div className="mb-6">

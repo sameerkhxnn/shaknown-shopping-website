@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { Inter, Playfair_Display } from 'next/font/google';
 import './globals.css';
-import CursorFollower from '@/components/CursorFollower';
+import LayoutShell from '@/components/LayoutShell';
 
 const inter = Inter({
   subsets: ['latin'],
@@ -29,9 +29,8 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className={`${inter.variable} ${playfair.variable}`}>
-      <body className="antialiased bg-black text-white overflow-hidden">
-        <CursorFollower />
-        {children}
+      <body className="antialiased bg-black text-white overflow-x-hidden">
+        <LayoutShell>{children}</LayoutShell>
       </body>
     </html>
   );

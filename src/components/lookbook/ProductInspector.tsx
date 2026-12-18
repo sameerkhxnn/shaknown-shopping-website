@@ -10,9 +10,6 @@ interface ProductInspectorProps {
   onClose: () => void;
   selectedSize: string;
   selectedColor: string;
-  onSizeChange: (size: string) => void;
-  onColorChange: (color: string) => void;
-  onAddToBag: () => void;
   children?: React.ReactNode;
 }
 
@@ -22,9 +19,6 @@ export default function ProductInspector({
   onClose,
   selectedSize,
   selectedColor,
-  onSizeChange,
-  onColorChange,
-  onAddToBag,
   children,
 }: ProductInspectorProps) {
   if (!product) return null;
@@ -69,7 +63,7 @@ export default function ProductInspector({
             </button>
 
             {/* Scrollable Content */}
-            <div className="overflow-y-auto overscroll-contain flex-1 px-6 md:px-8 pt-6 pb-32">
+            <div className="overflow-y-auto overscroll-contain flex-1 px-6 md:px-8 pt-6 pb-8">
               {/* Header */}
               <div className="mb-6">
                 <p className="text-xs uppercase tracking-wider text-neutral-500 mb-2">
@@ -189,21 +183,6 @@ export default function ProductInspector({
                   )}
                 </motion.div>
               )}
-            </div>
-
-            {/* Fixed Bottom - Add to Bag */}
-            <div className="absolute bottom-0 left-0 right-0 bg-white border-t border-neutral-200 p-6">
-              <button
-                onClick={onAddToBag}
-                disabled={!selectedSize || !selectedColor || !isInStock}
-                className="w-full h-14 bg-black text-white rounded-full font-medium hover:bg-neutral-800 disabled:bg-neutral-300 disabled:cursor-not-allowed transition-all duration-300 hover:shadow-lg hover:scale-[1.02] active:scale-[0.98]"
-              >
-                {!selectedSize || !selectedColor
-                  ? 'Select Size & Color'
-                  : !isInStock
-                  ? 'Out of Stock'
-                  : 'Add to Bag'}
-              </button>
             </div>
           </motion.div>
         </>

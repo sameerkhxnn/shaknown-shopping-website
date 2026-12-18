@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ShoppingBag, Check } from 'lucide-react';
 import { useCartStore } from '@/store/cart-store';
+import { useHasHydrated } from '@/hooks/useHasHydrated';
 import { LookbookProduct } from '@/lib/lookbook-data';
 
 interface AddToBagButtonProps {
@@ -25,7 +26,6 @@ export default function AddToBagButton({
 }: AddToBagButtonProps) {
   const [buttonState, setButtonState] = useState<ButtonState>('idle');
   const addItem = useCartStore((state) => state.addItem);
-  const itemCount = useCartStore((state) => state.getItemCount());
 
   useEffect(() => {
     if (buttonState === 'added') {
@@ -165,14 +165,9 @@ export default function AddToBagButton({
 
 // Cart Badge Component for Navigation
 export function CartBadge() {
-  const itemCount = useCartStore((state) => state.getItemCount());
-  const [prevCount, setPrevCount] = useState(itemCount);
-
-  useEffect(() => {
-    if (itemCount !== prevCount) {
-      setPrevCount(itemCount);
-    }
-  }, [itemCount, prevCount]);
+  const hasHydrated = useHasHydrated();
+  const storedCount = useCartStore((state) => state.getItemCount());
+  const itemCount = hasHydrated ? storedCount : 0;
 
   if (itemCount === 0) return null;
 
@@ -183,7 +178,7 @@ export function CartBadge() {
       animate={{ scale: 1 }}
       exit={{ scale: 0 }}
       transition={{ type: 'spring', stiffness: 500, damping: 25 }}
-      className="absolute -top-1 -right-1 min-w-[1.25rem] h-5 bg-black text-white text-xs font-medium rounded-full flex items-center justify-center px-1.5"
+      className="absolute -top-1 -right-1 min-w-[1.25rem] h-5 bg-white text-black text-xs font-semibold rounded-full flex items-center justify-center px-1.5"
     >
       <motion.span
         key={`count-${itemCount}`}

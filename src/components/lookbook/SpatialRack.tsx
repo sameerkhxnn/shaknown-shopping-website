@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
-import { motion, AnimatePresence, useMotionValue, useTransform, PanInfo } from 'framer-motion';
+import { motion, AnimatePresence, PanInfo } from 'framer-motion';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { LookbookProduct } from '@/lib/lookbook-data';
 
@@ -19,7 +19,6 @@ export default function SpatialRack({
   currentView,
 }: SpatialRackProps) {
   const constraintsRef = useRef<HTMLDivElement>(null);
-  const x = useMotionValue(0);
   const [isDragging, setIsDragging] = useState(false);
 
   const goToNext = () => {
@@ -108,9 +107,7 @@ export default function SpatialRack({
             return (
               <motion.div
                 key={product.id}
-                className={`absolute cursor-pointer select-none ${
-                  isActive ? 'pointer-events-auto' : 'pointer-events-none'
-                }`}
+                className="absolute cursor-pointer select-none pointer-events-auto"
                 initial={{ opacity: 0, scale: 0.5 }}
                 animate={{
                   scale: style.scale,

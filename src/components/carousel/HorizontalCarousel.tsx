@@ -2,17 +2,19 @@
 
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { motion, AnimatePresence, PanInfo } from 'framer-motion';
-import MannequinCard from './MannequinCard';
+import MannequinCard, { CardPosition } from './MannequinCard';
 import { MannequinOutfit } from '@/lib/mannequin-data';
 
-type Position = 'active' | 'left' | 'right' | 'far-left' | 'far-right';
+const AUTO_PLAY_INTERVAL_MS = 5000;
+const ANIMATION_LOCK_MS = 650;
 
 interface HorizontalCarouselProps {
   outfits: MannequinOutfit[];
   onOutfitClick: (outfit: MannequinOutfit) => void;
+  isPaused?: boolean;
 }
 
-function getPosition(itemIndex: number, activeIndex: number, total: number): Position | null {
+function getPosition(itemIndex: number, activeIndex: number, total: number): CardPosition | null {
   const diff = itemIndex - activeIndex;
   // Wrap around
   const wrapped = ((diff % total) + total) % total;
@@ -26,29 +28,99 @@ function getPosition(itemIndex: number, activeIndex: number, total: number): Pos
   return null; // hide cards further than 2 away
 }
 
-export default function HorizontalCarousel({ outfits, onOutfitClick }: HorizontalCarouselProps) {
+function getShortestDirection(from: number, to: number, total: number): 1 | -1 {
+  const wrapped = ((to - from) % total + total) % total;
+  return wrapped <= total / 2 ? 1 : -1;
+}
+
+export default function HorizontalCarousel({
+  outfits,
+  onOutfitClick,
+  isPaused = false,
+}: HorizontalCarouselProps) {
   const [activeIndex, setActiveIndex] = useState(0);
-  const [isAnimating, setIsAnimating] = useState(false);
+  const [slideDirection, setSlideDirection] = useState<1 | -1>(1);
+  const [isHovered, setIsHovered] = useState(false);
+  const [isTabHidden, setIsTabHidden] = useState(false);
+  const [spreadScale, setSpreadScale] = useState(1);
+
+  const isAnimatingRef = useRef(false);
   const wheelAccRef = useRef(0);
   const wheelTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const animTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  const navigate = useCallback((dir: 1 | -1) => {
-    if (isAnimating) return;
-    setIsAnimating(true);
-    setActiveIndex((prev) => (prev + dir + outfits.length) % outfits.length);
-    setTimeout(() => setIsAnimating(false), 500);
-  }, [isAnimating, outfits.length]);
-
-  // Keyboard
+  // Clean up timers on unmount
   useEffect(() => {
+    return () => {
+      if (wheelTimerRef.current) clearTimeout(wheelTimerRef.current);
+      if (animTimerRef.current) clearTimeout(animTimerRef.current);
+    };
+  }, []);
+
+  // Responsive card spread across mobile, tablet, and desktop
+  useEffect(() => {
+    const updateSpread = () => {
+      const w = window.innerWidth;
+      if (w < 640) {
+        setSpreadScale(0.46);
+      } else if (w < 1024) {
+        setSpreadScale(0.72);
+      } else {
+        setSpreadScale(1);
+      }
+    };
+
+    updateSpread();
+    window.addEventListener('resize', updateSpread, { passive: true });
+    return () => window.removeEventListener('resize', updateSpread);
+  }, []);
+
+  // Pause auto-slide when the browser tab is hidden
+  useEffect(() => {
+    const onVisibilityChange = () => setIsTabHidden(document.hidden);
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => document.removeEventListener('visibilitychange', onVisibilityChange);
+  }, []);
+
+  const navigate = useCallback(
+    (dir: 1 | -1, force = false) => {
+      if (outfits.length <= 1) return;
+      if (!force && isAnimatingRef.current) return;
+
+      isAnimatingRef.current = true;
+      setSlideDirection(dir);
+      setActiveIndex((prev) => (prev + dir + outfits.length) % outfits.length);
+
+      if (animTimerRef.current) clearTimeout(animTimerRef.current);
+      animTimerRef.current = setTimeout(() => {
+        isAnimatingRef.current = false;
+      }, ANIMATION_LOCK_MS);
+    },
+    [outfits.length]
+  );
+
+  // Auto-slide every 5 seconds towards the LEFT (dir = 1); resets after every slide change
+  useEffect(() => {
+    if (outfits.length <= 1 || isHovered || isPaused || isTabHidden) return;
+
+    const timer = setTimeout(() => {
+      navigate(1, true);
+    }, AUTO_PLAY_INTERVAL_MS);
+
+    return () => clearTimeout(timer);
+  }, [activeIndex, isHovered, isPaused, isTabHidden, outfits.length, navigate]);
+
+  // Keyboard navigation
+  useEffect(() => {
+    if (isPaused) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'ArrowLeft') navigate(-1);
       if (e.key === 'ArrowRight') navigate(1);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [navigate]);
+  }, [navigate, isPaused]);
 
   // Wheel scroll — accumulate delta then fire once
   useEffect(() => {
@@ -74,22 +146,35 @@ export default function HorizontalCarousel({ outfits, onOutfitClick }: Horizonta
 
   // Drag / swipe
   const handleDragEnd = (_: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) => {
-    if (Math.abs(info.offset.x) > 80) {
+    if (Math.abs(info.offset.x) > 60 || Math.abs(info.velocity.x) > 400) {
       navigate(info.offset.x < 0 ? 1 : -1);
     }
   };
 
-  const goTo = (index: number) => {
-    if (index === activeIndex || isAnimating) return;
-    setIsAnimating(true);
-    setActiveIndex(index);
-    setTimeout(() => setIsAnimating(false), 500);
-  };
+  const goTo = useCallback(
+    (index: number) => {
+      if (index === activeIndex || isAnimatingRef.current || outfits.length <= 1) return;
+      isAnimatingRef.current = true;
+      setSlideDirection(getShortestDirection(activeIndex, index, outfits.length));
+      setActiveIndex(index);
+
+      if (animTimerRef.current) clearTimeout(animTimerRef.current);
+      animTimerRef.current = setTimeout(() => {
+        isAnimatingRef.current = false;
+      }, ANIMATION_LOCK_MS);
+    },
+    [activeIndex, outfits.length]
+  );
 
   const activeOutfit = outfits[activeIndex];
 
   return (
-    <div ref={containerRef} className="relative w-full h-full flex flex-col items-center justify-center select-none">
+    <div
+      ref={containerRef}
+      onMouseEnter={() => setIsHovered(true)}
+      onMouseLeave={() => setIsHovered(false)}
+      className="relative w-full h-full flex flex-col items-center justify-center select-none"
+    >
 
       {/* Atmospheric background that reacts to active card */}
       <motion.div
@@ -108,31 +193,35 @@ export default function HorizontalCarousel({ outfits, onOutfitClick }: Horizonta
 
       {/* 3D stage — perspective container */}
       <motion.div
-        className="relative flex items-center justify-center w-full"
+        className="relative flex items-center justify-center w-full h-[540px] md:h-[640px]"
         style={{
-          height: '640px',
           perspective: '1200px',
           perspectiveOrigin: '50% 60%',
+          transformStyle: 'preserve-3d',
         }}
         drag="x"
         dragConstraints={{ left: 0, right: 0 }}
         dragElastic={0.08}
         onDragEnd={handleDragEnd}
       >
-        {outfits.map((outfit, i) => {
-          const position = getPosition(i, activeIndex, outfits.length);
-          if (!position) return null;
+        <AnimatePresence initial={false} custom={{ direction: slideDirection, spreadScale }}>
+          {outfits.map((outfit, i) => {
+            const position = getPosition(i, activeIndex, outfits.length);
+            if (!position) return null;
 
-          return (
-            <MannequinCard
-              key={outfit.id}
-              outfit={outfit}
-              position={position}
-              index={i}
-              onClick={() => position === 'active' ? onOutfitClick(outfit) : goTo(i)}
-            />
-          );
-        })}
+            return (
+              <MannequinCard
+                key={outfit.id}
+                outfit={outfit}
+                position={position}
+                index={i}
+                slideDirection={slideDirection}
+                spreadScale={spreadScale}
+                onClick={() => (position === 'active' ? onOutfitClick(outfit) : goTo(i))}
+              />
+            );
+          })}
+        </AnimatePresence>
       </motion.div>
 
       {/* Nav arrows */}
@@ -141,7 +230,7 @@ export default function HorizontalCarousel({ outfits, onOutfitClick }: Horizonta
           onClick={() => navigate(-1)}
           whileHover={{ scale: 1.1, x: -2 }}
           whileTap={{ scale: 0.95 }}
-          className="w-12 h-12 rounded-full bg-white/8 backdrop-blur-md border border-white/15
+          className="w-12 h-12 rounded-full bg-white/[0.08] backdrop-blur-md border border-white/15
             flex items-center justify-center text-white/60 hover:text-white hover:border-white/30
             hover:bg-white/15 transition-colors"
           aria-label="Previous outfit"
@@ -157,7 +246,7 @@ export default function HorizontalCarousel({ outfits, onOutfitClick }: Horizonta
           onClick={() => navigate(1)}
           whileHover={{ scale: 1.1, x: 2 }}
           whileTap={{ scale: 0.95 }}
-          className="w-12 h-12 rounded-full bg-white/8 backdrop-blur-md border border-white/15
+          className="w-12 h-12 rounded-full bg-white/[0.08] backdrop-blur-md border border-white/15
             flex items-center justify-center text-white/60 hover:text-white hover:border-white/30
             hover:bg-white/15 transition-colors"
           aria-label="Next outfit"

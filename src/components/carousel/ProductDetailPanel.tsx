@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { X, ShoppingBag, Check, ChevronLeft, ChevronRight, Ruler } from 'lucide-react';
 import { MannequinOutfit } from '@/lib/mannequin-data';
 import { useCartStore } from '@/store/cart-store';
+import { useHasHydrated } from '@/hooks/useHasHydrated';
 
 interface ProductDetailPanelProps {
   outfit: MannequinOutfit | null;
@@ -27,8 +28,10 @@ export default function ProductDetailPanel({ outfit, onClose }: ProductDetailPan
   const [addState, setAddState] = useState<AddState>('idle');
   const [showMeasurements, setShowMeasurements] = useState(false);
 
+  const hasHydrated = useHasHydrated();
   const addItem = useCartStore((s) => s.addItem);
-  const itemCount = useCartStore((s) => s.getItemCount());
+  const storedCount = useCartStore((s) => s.getItemCount());
+  const itemCount = hasHydrated ? storedCount : 0;
 
   // Reset state when outfit changes
   useEffect(() => {
@@ -106,7 +109,6 @@ export default function ProductDetailPanel({ outfit, onClose }: ProductDetailPan
   };
 
   return (
-    <AnimatePresence>
       <motion.div
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
@@ -222,7 +224,7 @@ export default function ProductDetailPanel({ outfit, onClose }: ProductDetailPan
                 )}
                 <button
                   onClick={onClose}
-                  className="w-9 h-9 rounded-full bg-white/8 hover:bg-white/15 border border-white/10
+                  className="w-9 h-9 rounded-full bg-white/[0.08] hover:bg-white/15 border border-white/10
                     flex items-center justify-center text-white/60 hover:text-white transition-colors"
                   aria-label="Close"
                 >
@@ -258,11 +260,11 @@ export default function ProductDetailPanel({ outfit, onClose }: ProductDetailPan
                   className="flex items-baseline gap-3"
                 >
                   <span className="text-2xl font-light text-white">
-                    ${outfit.price.toLocaleString()}
+                    ${outfit.price.toLocaleString('en-US')}
                   </span>
                   {outfit.originalPrice && (
                     <span className="text-sm text-white/30 line-through">
-                      ${outfit.originalPrice.toLocaleString()}
+                      ${outfit.originalPrice.toLocaleString('en-US')}
                     </span>
                   )}
                 </motion.div>
@@ -285,11 +287,11 @@ export default function ProductDetailPanel({ outfit, onClose }: ProductDetailPan
                 transition={{ delay: 0.25 }}
                 className="grid grid-cols-2 gap-3"
               >
-                <div className="bg-white/4 border border-white/8 rounded-2xl p-4">
+                <div className="bg-white/[0.04] border border-white/[0.08] rounded-2xl p-4">
                   <p className="text-[10px] uppercase tracking-widest text-white/35 mb-1.5">Fabric</p>
                   <p className="text-sm text-white/80">{outfit.fabric}</p>
                 </div>
-                <div className="bg-white/4 border border-white/8 rounded-2xl p-4">
+                <div className="bg-white/[0.04] border border-white/[0.08] rounded-2xl p-4">
                   <p className="text-[10px] uppercase tracking-widest text-white/35 mb-1.5">Fit</p>
                   <p className="text-sm text-white/80">{outfit.fit}</p>
                 </div>
@@ -387,8 +389,8 @@ export default function ProductDetailPanel({ outfit, onClose }: ProductDetailPan
                           active
                             ? 'bg-white text-black'
                             : avail
-                            ? 'bg-white/8 text-white/70 border border-white/12 hover:border-white/30 hover:bg-white/12'
-                            : 'bg-white/3 text-white/20 border border-white/8 cursor-not-allowed'
+                            ? 'bg-white/[0.08] text-white/70 border border-white/[0.12] hover:border-white/30 hover:bg-white/[0.12]'
+                            : 'bg-white/[0.03] text-white/20 border border-white/[0.08] cursor-not-allowed'
                         }`}
                       >
                         {/* layoutId indicator */}
@@ -422,7 +424,7 @@ export default function ProductDetailPanel({ outfit, onClose }: ProductDetailPan
                     >
                       <div className="grid grid-cols-2 gap-2 pt-2">
                         {outfit.measurements.map((m) => (
-                          <div key={m.label} className="bg-white/4 border border-white/8 rounded-xl px-4 py-3">
+                          <div key={m.label} className="bg-white/[0.04] border border-white/[0.08] rounded-xl px-4 py-3">
                             <p className="text-[10px] uppercase tracking-widest text-white/35 mb-1">{m.label}</p>
                             <p className="text-sm font-medium text-white/80">{m.value}</p>
                           </div>
@@ -488,7 +490,7 @@ export default function ProductDetailPanel({ outfit, onClose }: ProductDetailPan
 
           {/* ── Sticky Add to Bag ── */}
           <div className="absolute bottom-0 right-0 w-full md:w-[48%] lg:w-[45%] xl:w-[44%]
-            bg-neutral-950/90 backdrop-blur-md border-t border-white/8 px-6 md:px-10 py-5">
+            bg-neutral-950/90 backdrop-blur-md border-t border-white/[0.08] px-6 md:px-10 py-5">
             <motion.button
               onClick={handleAddToBag}
               disabled={!selectedSize || !selectedColor || !isInStock || addState !== 'idle'}
@@ -508,9 +510,9 @@ export default function ProductDetailPanel({ outfit, onClose }: ProductDetailPan
                 ${addState === 'added'
                   ? 'bg-emerald-600 text-white'
                   : !selectedSize || !selectedColor
-                  ? 'bg-white/8 text-white/30 cursor-not-allowed border border-white/10'
+                  ? 'bg-white/[0.08] text-white/30 cursor-not-allowed border border-white/10'
                   : !isInStock
-                  ? 'bg-white/5 text-white/25 cursor-not-allowed border border-white/8'
+                  ? 'bg-white/5 text-white/25 cursor-not-allowed border border-white/[0.08]'
                   : 'bg-white text-black hover:bg-white/90'
                 }`}
             >
@@ -579,6 +581,5 @@ export default function ProductDetailPanel({ outfit, onClose }: ProductDetailPan
 
         </motion.div>
       </motion.div>
-    </AnimatePresence>
   );
 }

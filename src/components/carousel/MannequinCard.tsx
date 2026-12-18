@@ -1,17 +1,32 @@
 'use client';
 
 import { useRef, useState } from 'react';
-import { motion, useMotionValue, useSpring, useTransform } from 'framer-motion';
+import { motion, useMotionTemplate, useMotionValue, useSpring, useTransform } from 'framer-motion';
 import { MannequinOutfit } from '@/lib/mannequin-data';
+
+export type CardPosition = 'active' | 'left' | 'right' | 'far-left' | 'far-right';
 
 interface MannequinCardProps {
   outfit: MannequinOutfit;
-  position: 'active' | 'left' | 'right' | 'far-left' | 'far-right';
+  position: CardPosition;
   onClick: () => void;
   index: number;
+  slideDirection?: 1 | -1;
+  spreadScale?: number;
 }
 
-const positionConfig = {
+const positionConfig: Record<
+  CardPosition,
+  {
+    scale: number;
+    x: number;
+    z: number;
+    rotateY: number;
+    opacity: number;
+    brightness: number;
+    zIndex: number;
+  }
+> = {
   'active': {
     scale: 1,
     x: 0,
@@ -59,7 +74,39 @@ const positionConfig = {
   },
 };
 
-export default function MannequinCard({ outfit, position, onClick, index }: MannequinCardProps) {
+export interface CardTransitionContext {
+  direction: 1 | -1;
+  spreadScale: number;
+}
+
+const cardVariants = {
+  enter: ({ direction, spreadScale }: CardTransitionContext) => ({
+    x: (direction >= 0 ? 760 : -760) * spreadScale,
+    z: -500,
+    scale: 0.48,
+    rotateY: direction >= 0 ? -40 : 40,
+    opacity: 0,
+    filter: 'brightness(0.25)',
+    zIndex: 5,
+  }),
+  exit: ({ direction, spreadScale }: CardTransitionContext) => ({
+    x: (direction >= 0 ? -760 : 760) * spreadScale,
+    z: -500,
+    scale: 0.48,
+    rotateY: direction >= 0 ? 40 : -40,
+    opacity: 0,
+    filter: 'brightness(0.25)',
+    zIndex: 5,
+  }),
+};
+
+export default function MannequinCard({
+  outfit,
+  position,
+  onClick,
+  slideDirection = 1,
+  spreadScale = 1,
+}: MannequinCardProps) {
   const cardRef = useRef<HTMLDivElement>(null);
   const [isHovered, setIsHovered] = useState(false);
   const isActive = position === 'active';
@@ -76,6 +123,7 @@ export default function MannequinCard({ outfit, position, onClick, index }: Mann
   });
   const glowX = useTransform(mouseX, [-0.5, 0.5], [0, 100]);
   const glowY = useTransform(mouseY, [-0.5, 0.5], [0, 100]);
+  const spotlightBackground = useMotionTemplate`radial-gradient(circle at ${glowX}% ${glowY}%, rgba(255,255,255,0.08) 0%, transparent 60%)`;
 
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
     if (!isActive || !cardRef.current) return;
@@ -94,15 +142,21 @@ export default function MannequinCard({ outfit, position, onClick, index }: Mann
 
   return (
     <motion.div
-      style={{ zIndex: cfg.zIndex, position: 'absolute' }}
+      variants={cardVariants}
+      custom={{ direction: slideDirection, spreadScale }}
+      initial="enter"
       animate={{
-        x: cfg.x,
+        x: cfg.x * spreadScale,
+        z: cfg.z,
         scale: cfg.scale,
-        opacity: cfg.opacity,
         rotateY: cfg.rotateY,
+        opacity: cfg.opacity,
         filter: `brightness(${cfg.brightness})`,
+        zIndex: cfg.zIndex,
       }}
-      transition={{ type: 'spring', stiffness: 260, damping: 32, mass: 0.9 }}
+      exit="exit"
+      style={{ zIndex: cfg.zIndex, position: 'absolute', transformStyle: 'preserve-3d' }}
+      transition={{ duration: 0.78, ease: [0.22, 1, 0.36, 1] }}
       onClick={() => { if (!isActive) onClick(); }}
       className={!isActive ? 'cursor-pointer' : ''}
     >
@@ -128,7 +182,7 @@ export default function MannequinCard({ outfit, position, onClick, index }: Mann
             <motion.div
               className="absolute inset-0 pointer-events-none z-30"
               style={{
-                background: `radial-gradient(circle at ${glowX.get()}% ${glowY.get()}%, rgba(255,255,255,0.08) 0%, transparent 60%)`,
+                background: spotlightBackground,
               }}
             />
           )}
@@ -188,7 +242,7 @@ export default function MannequinCard({ outfit, position, onClick, index }: Mann
             </h3>
             <div className="flex items-center justify-between">
               <span className="text-white text-lg font-light">
-                ${outfit.price.toLocaleString()}
+                ${outfit.price.toLocaleString('en-US')}
               </span>
               {/* Color dots preview */}
               <div className="flex gap-1.5">

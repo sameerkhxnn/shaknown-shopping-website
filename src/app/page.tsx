@@ -8,11 +8,14 @@ import HorizontalCarousel from '@/components/carousel/HorizontalCarousel';
 import ProductDetailPanel from '@/components/carousel/ProductDetailPanel';
 import { mannequinOutfits, MannequinOutfit } from '@/lib/mannequin-data';
 import { useCartStore } from '@/store/cart-store';
+import { useHasHydrated } from '@/hooks/useHasHydrated';
 
 export default function HomePage() {
   const [selectedOutfit, setSelectedOutfit] = useState<MannequinOutfit | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
-  const itemCount = useCartStore((s) => s.getItemCount());
+  const hasHydrated = useHasHydrated();
+  const storedCount = useCartStore((s) => s.getItemCount());
+  const itemCount = hasHydrated ? storedCount : 0;
 
   const handleOutfitClick = (outfit: MannequinOutfit) => {
     setSelectedOutfit(outfit);
@@ -52,18 +55,6 @@ export default function HomePage() {
           </h1>
         </motion.div>
 
-        {/* Center — collection label */}
-        <motion.div
-          initial={{ opacity: 0, y: -10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.3, duration: 0.6 }}
-          className="hidden md:block absolute left-1/2 -translate-x-1/2"
-        >
-          <span className="text-[10px] uppercase tracking-[0.4em] text-white/30">
-            SS 2025 Collection
-          </span>
-        </motion.div>
-
         {/* Right — cart + menu */}
         <motion.div
           initial={{ opacity: 0, x: 20 }}
@@ -76,10 +67,10 @@ export default function HomePage() {
             href="/cart"
             className="relative w-10 h-10 rounded-full border border-white/15 bg-white/5 backdrop-blur-sm
               flex items-center justify-center text-white/60 hover:text-white hover:border-white/30
-              hover:bg-white/12 transition-all group"
+              hover:bg-white/[0.12] transition-all group"
             aria-label="Cart"
           >
-            <ShoppingBag className="w-4.5 h-4.5 group-hover:scale-110 transition-transform" />
+            <ShoppingBag className="w-[18px] h-[18px] group-hover:scale-110 transition-transform" />
             <AnimatePresence>
               {itemCount > 0 && (
                 <motion.span
@@ -102,7 +93,7 @@ export default function HomePage() {
             onClick={() => setMenuOpen(!menuOpen)}
             className="w-10 h-10 rounded-full border border-white/15 bg-white/5 backdrop-blur-sm
               flex items-center justify-center text-white/60 hover:text-white hover:border-white/30
-              hover:bg-white/12 transition-all"
+              hover:bg-white/[0.12] transition-all"
             aria-label="Menu"
           >
             <AnimatePresence mode="wait">
@@ -137,7 +128,7 @@ export default function HomePage() {
               exit={{ x: '100%' }}
               transition={{ type: 'spring', stiffness: 300, damping: 32 }}
               className="absolute top-0 right-0 h-full w-72 z-40 bg-neutral-950/95 backdrop-blur-xl
-                border-l border-white/8 flex flex-col pt-20 pb-10 px-8"
+                border-l border-white/[0.08] flex flex-col pt-20 pb-10 px-8"
             >
               <div className="flex flex-col gap-1">
                 {[
@@ -184,6 +175,7 @@ export default function HomePage() {
         <HorizontalCarousel
           outfits={mannequinOutfits}
           onOutfitClick={handleOutfitClick}
+          isPaused={Boolean(selectedOutfit || menuOpen)}
         />
       </div>
 

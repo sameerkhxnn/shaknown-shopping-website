@@ -1,6 +1,7 @@
 'use client';
 
 import { motion } from 'framer-motion';
+import Link from 'next/link';
 import { LookbookProduct } from '@/lib/lookbook-data';
 
 interface SizeSelectorProps {
@@ -99,9 +100,12 @@ export default function SizeSelector({
       </div>
 
       {/* Size Guide Link */}
-      <button className="mt-3 text-xs text-neutral-500 hover:text-neutral-900 underline underline-offset-2 transition-colors">
+      <Link
+        href="/size-guide"
+        className="inline-block mt-3 text-xs text-neutral-500 hover:text-neutral-900 underline underline-offset-2 transition-colors"
+      >
         Size Guide
-      </button>
+      </Link>
     </div>
   );
 }
